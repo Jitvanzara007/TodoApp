@@ -84,6 +84,21 @@ VITE_APP_NAME=TodoApp
      - Valid Redirect URIs: http://localhost:5173/*
      - Web Origins: http://localhost:5173
 
+5. **Create Admin User**
+   - In Keycloak admin console, go to Users
+   - Create user with email: admin@example.com
+   - Set password and enable user
+   - Optionally assign 'admin' role in realm roles or client roles
+
+6. **Sync Keycloak Users** (Optional)
+   - To sync all Keycloak users to the app database:
+   ```bash
+   cd server
+   npm install axios  # if not installed
+   node src/scripts/syncKeycloakUsers.js
+   ```
+   - This fetches all users from Keycloak and creates them in the app with seeded todos
+
 ### Authentication Options
 
 The app supports **dual authentication** - both JWT and Keycloak work simultaneously:
@@ -176,10 +191,19 @@ For full Keycloak integration:
 - Beautiful gradient design
 
 ### Admin Dashboard
-- System-wide statistics
-- User management interface
-- Todo analytics and charts
+- System-wide statistics (total users, todos, completion rates)
+- User management interface (view, edit, delete users)
+- Todo analytics and charts (status distribution, category breakdown)
 - Real-time activity monitoring
+- Top users by todo count
+- Recent users list
+
+### Admin Features
+- **User Management**: View all users (local and Keycloak), edit roles, delete users
+- **Todo Oversight**: View all todos across the system, manage any todo
+- **Statistics**: Comprehensive dashboard with charts and metrics
+- **Role-Based Access**: Admin routes protected with role checking
+- **Auto-Sync**: Keycloak users automatically synced on login
 
 ### Todo Management
 - Create todos with categories and priorities
@@ -197,6 +221,19 @@ For full Keycloak integration:
 
 
 
+
+## 🛠️ Utility Scripts
+
+### Database Management
+- `node src/scripts/makeAdmin.js [email] [password]` - Create or promote user to admin
+- `node src/scripts/seedTodos.js` - Seed sample todos for all non-admin users
+- `node src/scripts/syncKeycloakUsers.js` - Sync all Keycloak users to database
+- `node src/scripts/populateSampleData.js` - Create sample users and todos
+
+### Environment Setup
+- Backend: Copy `.env.example` to `.env` and configure
+- Frontend: Create `.env` with API URL
+- Keycloak: Configure realm and client as described above
 
 ## 📄 License
 
