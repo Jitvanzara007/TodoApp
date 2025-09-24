@@ -1,8 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
+import { useKeycloak } from '../../App';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuthStore();
+  const { initialized, authenticated: keycloakAuthenticated } = useKeycloak();
   const location = useLocation();
 
   if (isLoading) {
@@ -13,7 +15,10 @@ const ProtectedRoute = ({ children }) => {
     );
   }
 
-  if (!isAuthenticated) {
+  // Check both JWT and Keycloak authentication
+  const isUserAuthenticated = isAuthenticated || (initialized && keycloakAuthenticated);
+
+  if (!isUserAuthenticated) {
     // Redirect to login with the current location
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

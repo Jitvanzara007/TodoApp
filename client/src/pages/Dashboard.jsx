@@ -6,10 +6,32 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import useAuthStore from '../stores/authStore';
 import useTodoStore from '../stores/todoStore';
 import TodoModal from '../components/UI/TodoModal';
+import { useKeycloak } from '../App';
 
 const Dashboard = () => {
    const { user, isAdmin } = useAuthStore();
+   const { keycloak: keycloakInstance, initialized, authenticated } = useKeycloak();
    const navigate = useNavigate();
+
+   // Determine admin status for both auth methods
+   const isUsingKeycloak = initialized && authenticated;
+   const keycloakRoles = keycloakInstance?.tokenParsed?.realm_access?.roles || [];
+   const keycloakClientRoles = keycloakInstance?.tokenParsed?.resource_access?.['todo-app']?.roles || [];
+   const allKeycloakRoles = [...keycloakRoles, ...keycloakClientRoles];
+
+   // Debug logging
+   console.log('Keycloak auth status:', { isUsingKeycloak, authenticated, initialized });
+   console.log('Keycloak roles:', { keycloakRoles, keycloakClientRoles, allKeycloakRoles });
+   console.log('User from store:', user);
+
+   const isKeycloakAdmin = allKeycloakRoles.includes('realm-admin') ||
+                          allKeycloakRoles.includes('admin') ||
+                          allKeycloakRoles.includes('ADMIN') ||
+                          allKeycloakRoles.includes('manage-users') ||
+                          allKeycloakRoles.includes('view-users');
+   const isUserAdmin = isUsingKeycloak ? isKeycloakAdmin : isAdmin();
+
+   console.log('Admin detection:', { isKeycloakAdmin, isUserAdmin, isAdmin: isAdmin() });
    const {
      todos,
      stats,
@@ -25,18 +47,20 @@ const Dashboard = () => {
 
    // Redirect admin to admin dashboard
    useEffect(() => {
-     if (isAdmin()) {
+     console.log('Checking admin redirect:', { isUserAdmin, isUsingKeycloak, isKeycloakAdmin });
+     if (isUserAdmin) {
+       console.log('Redirecting to admin dashboard');
        navigate('/admin', { replace: true });
      }
-   }, [isAdmin, navigate]);
+   }, [isUserAdmin, navigate, isUsingKeycloak, isKeycloakAdmin]);
 
-   // Fetch todos and stats on component mount
+   // Fetch todos and stats on component mount - only when user is authenticated
    useEffect(() => {
-     if (!isAdmin()) {
+     if (!isUserAdmin && user) {
        fetchTodos();
        fetchStats();
      }
-   }, [fetchTodos, fetchStats, isAdmin]);
+   }, [fetchTodos, fetchStats, isUserAdmin, user]);
 
   const handleAddTodo = () => {
     setEditingTodo(null);

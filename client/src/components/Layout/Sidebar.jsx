@@ -1,18 +1,34 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { 
-  LayoutDashboard, 
-  CheckSquare, 
-  Users, 
-  BarChart3, 
+import {
+  LayoutDashboard,
+  CheckSquare,
+  Users,
+  BarChart3,
   Settings,
   User,
   LogOut
 } from 'lucide-react';
 import useAuthStore from '../../stores/authStore';
+import { useKeycloak } from '../../App';
 
 const Sidebar = () => {
   const { isAdmin } = useAuthStore();
+  const { keycloak: keycloakInstance, initialized, authenticated } = useKeycloak();
+
+  // Determine admin status for both auth methods
+  const isUsingKeycloak = initialized && authenticated;
+  const keycloakRoles = keycloakInstance?.tokenParsed?.realm_access?.roles || [];
+  const keycloakClientRoles = keycloakInstance?.tokenParsed?.resource_access?.['todo-app']?.roles || [];
+  const allKeycloakRoles = [...keycloakRoles, ...keycloakClientRoles];
+  const email = keycloakInstance?.tokenParsed?.email;
+  const isKeycloakAdmin = allKeycloakRoles.includes('realm-admin') ||
+                        allKeycloakRoles.includes('admin') ||
+                        allKeycloakRoles.includes('ADMIN') ||
+                        allKeycloakRoles.includes('manage-users') ||
+                        allKeycloakRoles.includes('view-users') ||
+                        email === 'admin@example.com';
+  const isUserAdmin = isUsingKeycloak ? isKeycloakAdmin : isAdmin();
 
   const userNavItems = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -75,7 +91,7 @@ const Sidebar = () => {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 space-y-2">
-          {!isAdmin() && (
+          {!isUserAdmin && (
             <div className="space-y-1">
               {userNavItems.map((item) => (
                 <motion.div
@@ -91,7 +107,7 @@ const Sidebar = () => {
           )}
 
           {/* Admin section */}
-          {isAdmin() && (
+          {isUserAdmin && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

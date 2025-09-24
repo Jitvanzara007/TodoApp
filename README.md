@@ -2,80 +2,13 @@
 
 A comprehensive full-stack Todo application built with the MERN stack, featuring multi-user support, role-based access control (RBAC), and a powerful admin dashboard.
 
-## 🚀 Features
 
-### Core Features
-- ✅ **Multi-user Support**: Each user has their own todos
-- 🔐 **JWT Authentication**: Secure login with refresh tokens
-- 👥 **Role-Based Access Control**: Admin and User roles
-- 📝 **Full Todo CRUD**: Create, read, update, delete todos
-- 🏷️ **Todo Organization**: Categories, priorities, tags, due dates
-- 📊 **Admin Dashboard**: Comprehensive system analytics
-- 👤 **User Management**: Admin can manage all users
-- 📱 **Responsive Design**: Works on all devices
-
-### Advanced Features
-- 🔄 **Auto Token Refresh**: Seamless authentication experience
-- 🎨 **Modern UI/UX**: Beautiful design with animations
-- 📈 **Analytics**: Charts and statistics for admins
-- 🔍 **Search & Filter**: Advanced todo filtering
-- 🏃‍♂️ **Real-time Updates**: Toast notifications
-- 🛡️ **Security**: Rate limiting, input validation, CORS
-- 📦 **Modular Architecture**: Clean, scalable code structure
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Node.js** (>=18) with Express.js
-- **MongoDB** with Mongoose ODM
-- **JWT** for authentication
-- **bcrypt** for password hashing
-- **Joi** for validation
-- **Helmet** for security
-
-### Frontend
-- **React 18** with Vite
-- **React Router** for navigation
-- **Zustand** for state management
-- **Tailwind CSS** for styling
-- **Framer Motion** for animations
-- **Axios** for API calls
-- **React Hook Form** for forms
-
-## 📁 Project Structure
-
-```
-todo-mern/
-├── server/                 # Backend (Node.js/Express)
-│   ├── src/
-│   │   ├── config/        # Database configuration
-│   │   ├── controllers/   # Route controllers
-│   │   ├── middlewares/   # Auth & RBAC middleware
-│   │   ├── models/        # Mongoose schemas
-│   │   ├── routes/        # API routes
-│   │   ├── utils/         # Utilities (JWT, validation)
-│   │   └── index.js       # Server entry point
-│   ├── package.json
-│   └── README.md
-├── client/                 # Frontend (React)
-│   ├── src/
-│   │   ├── components/    # React components
-│   │   ├── pages/         # Page components
-│   │   ├── stores/        # Zustand stores
-│   │   ├── services/      # API client
-│   │   ├── App.jsx        # Main app component
-│   │   └── main.jsx       # React entry point
-│   ├── package.json
-│   └── README.md
-└── README.md              # This file
-```
-
-## 🚀 Quick Start
+# Quick Start
 
 ### Prerequisites
 - Node.js (>=18)
 - MongoDB (local or Atlas)
-- npm or yarn
+- npm 
 
 ### 1. Clone the Repository
 ```bash
@@ -127,7 +60,90 @@ VITE_API_URL=http://localhost:5000/api
 VITE_APP_NAME=TodoApp
 ```
 
-## 📚 API Documentation
+## 🔐 Keycloak Integration (Optional)
+
+### Setup Keycloak Server
+
+1. **Install Docker** (if not already installed)
+
+2. **Start Keycloak**
+   ```bash
+   docker run -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.3.4 start-dev
+   ```
+
+3. **Access Keycloak Admin Console**
+   - URL: http://localhost:8080
+   - Username: admin
+   - Password: admin
+
+4. **Configure Keycloak**
+   - Create realm: "todo-app"
+   - Create client: "todo-app-client"
+   - Client settings:
+     - Access Type: public
+     - Valid Redirect URIs: http://localhost:5173/*
+     - Web Origins: http://localhost:5173
+
+### Authentication Options
+
+The app supports **dual authentication** - both JWT and Keycloak work simultaneously:
+
+#### JWT Authentication (Always Available)
+- Traditional email/password login
+- Works without any external dependencies
+- Existing user accounts continue to work
+
+#### Keycloak Authentication (Optional)
+- Enterprise-grade SSO solution
+- Social login support
+- Advanced user management features
+- Requires Keycloak server to be running
+
+## 🧪 Testing Authentication
+
+### JWT-Only Mode (Default)
+If Keycloak is not available, the app automatically uses JWT authentication:
+1. Start backend: `cd server && npm start`
+2. Start frontend: `cd client && npm run dev`
+3. Login with existing credentials
+
+### Keycloak Mode (Enhanced)
+For full Keycloak integration:
+
+#### Prerequisites
+1. **Install Docker**
+2. **Start Keycloak Server**:
+   ```bash
+   docker run -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.3.4 start-dev
+   ```
+3. **Configure Keycloak**:
+   - Access: http://localhost:8080 (admin/admin)
+   - Create realm: "todo-app"
+   - Create client: "todo-app-client"
+   - Valid redirect URIs: `http://localhost:5173/*`
+
+#### Test Steps
+1. **Start Applications**:
+   ```bash
+   cd server && npm start
+   cd client && npm run dev
+   ```
+
+2. **Access Login Page**: http://localhost:5173/login
+
+3. **Authentication Options**:
+   - **JWT Login**: Use email/password form
+   - **Keycloak Login**: Click "Sign in with Keycloak" button
+
+4. **Verify**: Header shows "(Keycloak)" for Keycloak users
+
+### Graceful Fallback
+- If Keycloak server is unavailable, app automatically falls back to JWT
+- No configuration changes needed
+- Existing functionality remains intact
+- ✅ Role-based access control
+
+##  API Documentation
 
 ### Authentication Endpoints
 - `POST /api/auth/signup` - User registration
@@ -171,135 +187,19 @@ VITE_APP_NAME=TodoApp
 - Search and filter functionality
 - Drag-and-drop organization (ready for implementation)
 
-## 🔐 Security Features
 
-- **Password Hashing**: bcrypt with 12 salt rounds
-- **JWT Security**: Short-lived access tokens + long-lived refresh tokens
-- **HttpOnly Cookies**: Secure refresh token storage
-- **Rate Limiting**: Prevents brute force attacks
-- **Input Validation**: Comprehensive validation with Joi
-- **CORS Protection**: Configurable origins
-- **Helmet**: Security headers
-- **RBAC**: Role-based access control
 
-## 📊 Database Schema
 
-### User Model
-```javascript
-{
-  name: String (required, 2-50 chars),
-  email: String (required, unique, validated),
-  password: String (required, min 6 chars, hashed),
-  role: String (enum: ['user', 'admin'], default: 'user'),
-  isActive: Boolean (default: true),
-  avatar: String,
-  lastLogin: Date,
-  refreshTokens: [Object],
-  createdAt: Date,
-  updatedAt: Date
-}
-```
+  
 
-### Todo Model
-```javascript
-{
-  title: String (required, max 200 chars),
-  description: String (max 1000 chars),
-  completed: Boolean (default: false),
-  user: ObjectId (ref: 'User', required),
-  tags: [String] (max 10, 30 chars each),
-  priority: String (enum: ['low', 'medium', 'high']),
-  dueDate: Date,
-  completedAt: Date,
-  category: String (enum: ['personal', 'work', 'shopping', 'health', 'other']),
-  isArchived: Boolean (default: false),
-  createdAt: Date,
-  updatedAt: Date
-}
-```
 
-## 🚀 Deployment
 
-### Backend Deployment
-1. **Render/Railway/Heroku**:
-   ```bash
-   cd server
-   npm install
-   npm start
-   ```
 
-2. **Environment Variables**: Set all required env vars in your hosting platform
 
-3. **Database**: Use MongoDB Atlas for production
 
-### Frontend Deployment
-1. **Vercel**:
-   ```bash
-   cd client
-   npm run build
-   vercel --prod
-   ```
-
-2. **Netlify**:
-   ```bash
-   cd client
-   npm run build
-   # Upload dist folder to Netlify
-   ```
-
-## 🧪 Testing
-
-### Backend Testing
-```bash
-cd server
-npm test
-```
-
-### Frontend Testing
-```bash
-cd client
-npm test
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 Development Roadmap
-
-- [ ] **Real-time Features**: Socket.IO integration
-- [ ] **Advanced Charts**: Implement Recharts for admin dashboard
-- [ ] **Drag & Drop**: Todo reordering functionality
-- [ ] **Dark Mode**: Theme switching
-- [ ] **PWA Support**: Progressive Web App features
-- [ ] **Offline Support**: Service worker implementation
-- [ ] **Testing**: Comprehensive test suite
-- [ ] **Internationalization**: Multi-language support
-- [ ] **Mobile App**: React Native version
 
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
 
-- [React](https://reactjs.org/) - Frontend framework
-- [Express.js](https://expressjs.com/) - Backend framework
-- [MongoDB](https://www.mongodb.com/) - Database
-- [Tailwind CSS](https://tailwindcss.com/) - Styling
-- [Framer Motion](https://www.framer.com/motion/) - Animations
-
-## 📞 Support
-
-If you have any questions or need help, please:
-- Open an issue on GitHub
-- Check the documentation in each folder
-- Review the API documentation
-
----
-
-**Happy Coding! 🎉**

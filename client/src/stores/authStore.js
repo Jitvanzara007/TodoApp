@@ -181,6 +181,16 @@ const useAuthStore = create(
                     }
                 }
             },
+
+            // Set user data directly (used for Keycloak sync)
+            setUserData: (userData) => {
+                set({
+                    user: userData,
+                    isAuthenticated: true,
+                    isLoading: false,
+                    error: null,
+                });
+            },
         }), {
             name: 'auth-storage',
             partialize: (state) => ({

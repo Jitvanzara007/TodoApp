@@ -3,18 +3,22 @@ import { motion } from 'framer-motion';
 import { Users, CheckSquare, TrendingUp, Activity, User, Mail, Calendar } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { adminAPI } from '../../services/api';
+import useAuthStore from '../../stores/authStore';
 
 const AdminDashboard = () => {
    const [stats, setStats] = useState(null);
    const [users, setUsers] = useState([]);
    const [isLoading, setIsLoading] = useState(true);
+   const { user } = useAuthStore();
 
    useEffect(() => {
-     fetchDashboardData();
-     // Set up polling for real-time updates
-     const interval = setInterval(fetchDashboardData, 30000); // Update every 30 seconds
-     return () => clearInterval(interval);
-   }, []);
+     if (user) {
+       fetchDashboardData();
+       // Set up polling for real-time updates
+       const interval = setInterval(fetchDashboardData, 30000); // Update every 30 seconds
+       return () => clearInterval(interval);
+     }
+   }, [user]);
 
    const fetchDashboardData = async () => {
      try {
@@ -55,6 +59,8 @@ const AdminDashboard = () => {
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
          {[
            { title: 'Total Users', value: stats?.overview?.totalUsers || 0, icon: Users, color: 'primary' },
+           { title: 'Local Users', value: stats?.overview?.localUsers || 0, icon: Users, color: 'info' },
+           { title: 'Keycloak Users', value: stats?.overview?.keycloakUsers || 0, icon: Users, color: 'warning' },
            { title: 'Total Todos', value: stats?.overview?.totalTodos || 0, icon: CheckSquare, color: 'success' },
            { title: 'Completed', value: stats?.todoStats?.completed || 0, icon: TrendingUp, color: 'success' },
            { title: 'Completion Rate', value: `${stats?.overview?.completionRate || 0}%`, icon: Activity, color: 'warning' },

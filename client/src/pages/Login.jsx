@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, LogIn, CheckCircle, Sparkles } from 'lucide-react';
+import { useKeycloak } from '../App';
 import useAuthStore from '../stores/authStore';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 
@@ -10,6 +11,10 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { login, isAuthenticated, user } = useAuthStore();
+
+  // Use custom Keycloak hook
+  const { keycloak: keycloakInstance, initialized, authenticated } = useKeycloak();
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -22,13 +27,37 @@ const Login = () => {
 
   const from = location.state?.from?.pathname || '/dashboard';
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated (JWT or Keycloak)
   useEffect(() => {
+    // Check JWT authentication
     if (isAuthenticated && user) {
       const redirectPath = user.role === 'admin' ? '/admin' : from;
       navigate(redirectPath, { replace: true });
+      return;
     }
-  }, [isAuthenticated, user, navigate, from]);
+
+    // Check Keycloak authentication
+    if (initialized && authenticated) {
+      const keycloakRoles = keycloakInstance?.tokenParsed?.realm_access?.roles || [];
+      const keycloakClientRoles = keycloakInstance?.tokenParsed?.resource_access?.['todo-app']?.roles || [];
+      const allKeycloakRoles = [...keycloakRoles, ...keycloakClientRoles];
+      const email = keycloakInstance?.tokenParsed?.email;
+
+      console.log('Keycloak roles check:', { keycloakRoles, keycloakClientRoles, allKeycloakRoles, email });
+
+      const isKeycloakAdmin = allKeycloakRoles.includes('realm-admin') ||
+                            allKeycloakRoles.includes('admin') ||
+                            allKeycloakRoles.includes('ADMIN') ||
+                            allKeycloakRoles.includes('manage-users') ||
+                            allKeycloakRoles.includes('view-users') ||
+                            email === 'admin@example.com';
+      console.log('isKeycloakAdmin:', isKeycloakAdmin);
+      const redirectPath = isKeycloakAdmin ? '/admin' : from;
+      console.log('Redirecting to:', redirectPath);
+      navigate(redirectPath, { replace: true });
+      return;
+    }
+  }, [isAuthenticated, user, initialized, authenticated, keycloakInstance, navigate, from]);
 
   const onSubmit = async (data) => {
     setIsLoading(true);
@@ -46,8 +75,16 @@ const Login = () => {
     }
   };
 
-  if (isAuthenticated) {
-    return <LoadingSpinner size="lg" />;
+  // Show loading if already authenticated (will redirect via useEffect)
+  if (isAuthenticated || (initialized && authenticated)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+        <div className="text-center">
+          <LoadingSpinner size="lg" />
+          <p className="mt-4 text-slate-600">Redirecting you...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -247,6 +284,46 @@ const Login = () => {
                   </>
                 )}
               </motion.button>
+
+              {/* Keycloak Login Button */}
+              {initialized ? (
+                authenticated ? (
+                  <motion.div
+                    className="w-full py-4 px-6 bg-green-100 text-green-700 font-semibold rounded-xl flex items-center justify-center gap-2"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 1.0 }}
+                  >
+                    <CheckCircle className="w-5 h-5" />
+                    Signed in with Keycloak - Redirecting...
+                  </motion.div>
+                ) : (
+                  <motion.button
+                    type="button"
+                    onClick={() => keycloakInstance?.login()}
+                    disabled={!keycloakInstance}
+                    className="w-full py-4 px-6 bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 1.0 }}
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    Sign in with Keycloak
+                  </motion.button>
+                )
+              ) : (
+                <motion.div
+                  className="w-full py-4 px-6 bg-gray-100 text-gray-500 font-semibold rounded-xl flex items-center justify-center gap-2"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 1.0 }}
+                >
+                  <Sparkles className="w-5 h-5" />
+                  Initializing Keycloak...
+                </motion.div>
+              )}
 
               {/* Divider */}
               <motion.div

@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const generateAccessToken = (payload) => {
     return jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, {
-        expiresIn: '15m' // Short-lived access token
+        expiresIn: '1h' // Longer-lived access token
     });
 };
 

@@ -12,6 +12,7 @@ import {
   Menu as MenuIcon,
   X
 } from 'lucide-react';
+import { useKeycloak } from '../../App';
 import useAuthStore from '../../stores/authStore';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -22,11 +23,33 @@ const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { user, logout, isAdmin } = useAuthStore();
+
+  // Use custom Keycloak hook
+  const { keycloak: keycloakInstance, initialized, authenticated } = useKeycloak();
+
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Determine if using Keycloak or local auth
+  const isUsingKeycloak = initialized && authenticated;
+  const keycloakRoles = keycloakInstance?.tokenParsed?.realm_access?.roles || [];
+  const isKeycloakAdmin = keycloakRoles.includes('realm-admin') || keycloakRoles.includes('admin');
+
+  const currentUser = isUsingKeycloak ? {
+    name: keycloakInstance?.tokenParsed?.preferred_username || keycloakInstance?.tokenParsed?.name || 'User',
+    email: keycloakInstance?.tokenParsed?.email,
+    role: isKeycloakAdmin ? 'admin' : 'user'
+  } : user;
+
+  // Check admin status for both auth methods
+  const isUserAdmin = isUsingKeycloak ? isKeycloakAdmin : isAdmin();
+
   const handleLogout = async () => {
-    await logout();
+    if (isUsingKeycloak) {
+      keycloakInstance?.logout();
+    } else {
+      await logout();
+    }
   };
 
   const toggleDarkMode = () => {
@@ -131,8 +154,11 @@ const Header = () => {
                     <User className="h-4 w-4 text-white" />
                   </div>
                   <div className="hidden sm:block text-left">
-                    <p className="text-sm font-medium text-slate-900">{user?.name}</p>
-                    <p className="text-xs text-slate-500">{user?.role}</p>
+                    <p className="text-sm font-medium text-slate-900">{currentUser?.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {currentUser?.role}
+                      {isUsingKeycloak && <span className="ml-1 text-orange-500">(Keycloak)</span>}
+                    </p>
                   </div>
                 </div>
               </Menu.Button>
@@ -174,7 +200,7 @@ const Header = () => {
                     )}
                   </Menu.Item>
 
-                  {isAdmin() && (
+                  {isUserAdmin && (
                     <Menu.Item>
                       {({ active }) => (
                         <Link
@@ -248,7 +274,7 @@ const Header = () => {
               )}
 
               {/* Admin navigation */}
-              {isAdmin() && (
+              {isUserAdmin && (
                 <>
                   <Link
                     to="/admin"
@@ -282,7 +308,7 @@ const Header = () => {
                   }}
                   className="block w-full text-left px-4 py-2 text-error-600 hover:bg-error-50 rounded-lg transition-colors"
                 >
-                  Sign out
+                  Sign out {isUsingKeycloak && '(Keycloak)'}
                 </button>
               </div>
             </nav>

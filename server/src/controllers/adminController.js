@@ -1,7 +1,7 @@
 const Todo = require('../models/Todo');
 const User = require('../models/User');
 
-// Get all users (admin only)
+// Get all users (admin only) - includes both local and Keycloak users
 const getUsers = async(req, res) => {
     try {
         const {
@@ -9,6 +9,7 @@ const getUsers = async(req, res) => {
                 limit = 10,
                 search,
                 role,
+                authProvider,
                 sortBy = 'createdAt',
                 sortOrder = 'desc'
         } = req.query;
@@ -24,6 +25,9 @@ const getUsers = async(req, res) => {
         }
         if (role) {
             query.role = role;
+        }
+        if (authProvider) {
+            query.authProvider = authProvider;
         }
 
         const sortOptions = {};
@@ -371,6 +375,10 @@ const getDashboardStats = async(req, res) => {
         const totalTodos = await Todo.countDocuments({ isArchived: false });
         const activeUsers = await User.countDocuments({ isActive: true });
 
+        // Auth provider breakdown
+        const localUsers = await User.countDocuments({ authProvider: { $ne: 'keycloak' } });
+        const keycloakUsers = await User.countDocuments({ authProvider: 'keycloak' });
+
         // Todo statistics
         const todoStats = await Todo.aggregate([
             { $match: { isArchived: false } },
@@ -496,6 +504,8 @@ const getDashboardStats = async(req, res) => {
                 totalUsers,
                 totalTodos,
                 activeUsers,
+                localUsers,
+                keycloakUsers,
                 completionRate: stats.completionRate
             },
             todoStats: stats,

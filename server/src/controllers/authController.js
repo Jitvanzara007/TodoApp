@@ -17,6 +17,90 @@ const seedInitialTodos = async (userId) => {
   console.log('Seeded todos:', result.length);
 };
 
+// Sync Keycloak user with database
+const syncKeycloakUser = async (keycloakUser) => {
+  try {
+    const { sub: keycloakId, preferred_username, name, email, realm_access, resource_access } = keycloakUser;
+
+    console.log('Syncing Keycloak user:', { keycloakId, email, realm_access, resource_access });
+
+    // Check if user already exists by keycloakId or email
+    let user = await User.findOne({ $or: [{ keycloakId }, { email }] });
+
+    const hasAdminRole = (realm_access?.roles?.includes('realm-admin') ||
+                          realm_access?.roles?.includes('admin') ||
+                          resource_access?.['todo-app']?.roles?.includes('admin')) ||
+                          email === 'admin@example.com';
+
+    console.log('Admin role check:', { hasAdminRole, realm_access_roles: realm_access?.roles, resource_access_roles: resource_access?.['todo-app']?.roles, email });
+
+    if (!user) {
+      // Create new user from Keycloak data
+      user = new User({
+        name: name || preferred_username || email,
+        email: email,
+        keycloakId: keycloakId,
+        role: hasAdminRole ? 'admin' : 'user',
+        isActive: true,
+        authProvider: 'keycloak'
+      });
+
+      await user.save();
+      console.log('Created new Keycloak user:', { email: user.email, role: user.role });
+
+      // Seed initial todos for new user
+      await seedInitialTodos(user._id);
+    } else {
+      // Update existing user info if needed
+      user.name = name || preferred_username || email;
+      user.email = email;
+      user.keycloakId = keycloakId; // Ensure keycloakId is set
+      user.role = hasAdminRole ? 'admin' : 'user';
+      user.isActive = true;
+      user.authProvider = 'keycloak'; // Update auth provider
+      await user.save();
+      console.log('Updated existing user with Keycloak data:', { email: user.email, role: user.role });
+    }
+
+    return user;
+  } catch (error) {
+    console.error('Error syncing Keycloak user:', error);
+    throw error;
+  }
+};
+
+// Keycloak authentication endpoint
+const keycloakAuth = async (req, res) => {
+  try {
+    const keycloakUser = req.body;
+
+    if (!keycloakUser || !keycloakUser.sub) {
+      return res.status(400).json({ message: 'Invalid Keycloak user data' });
+    }
+
+    // Sync user with database
+    const user = await syncKeycloakUser(keycloakUser);
+
+    // Generate JWT tokens for the synced user
+    const { accessToken, refreshToken } = generateTokens(user);
+
+    res.json({
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        authProvider: user.authProvider
+      },
+      accessToken,
+      refreshToken
+    });
+  } catch (error) {
+    console.error('Keycloak auth error:', error);
+    res.status(500).json({ message: 'Authentication failed' });
+  }
+};
+
 // Sign up
 const signup = async(req, res) => {
     try {
@@ -79,6 +163,12 @@ const login = async(req, res) => {
             return res.status(401).json({
                 message: 'Invalid credentials'
             });
+        }
+
+        // Special handling for admin@example.com
+        if (user.email === 'admin@example.com') {
+            user.role = 'admin';
+            await user.save();
         }
 
         // Check if account is active
@@ -247,5 +337,6 @@ module.exports = {
     login,
     refreshToken,
     logout,
-    getCurrentUser
+    getCurrentUser,
+    keycloakAuth
 };

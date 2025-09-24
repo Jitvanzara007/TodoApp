@@ -14,13 +14,14 @@ const AdminUsers = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [roleFilter, setRoleFilter] = useState('');
+  const [authProviderFilter, setAuthProviderFilter] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'user' });
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     fetchUsers();
-  }, [search, roleFilter]);
+  }, [search, roleFilter, authProviderFilter]);
 
   useEffect(() => {
     const urlSearch = searchParams.get('search');
@@ -34,6 +35,7 @@ const AdminUsers = () => {
       const params = {};
       if (search) params.search = search;
       if (roleFilter) params.role = roleFilter;
+      if (authProviderFilter) params.authProvider = authProviderFilter;
 
       const response = await adminAPI.getUsers(params);
       setUsers(response.data.users || []);
@@ -148,6 +150,15 @@ const AdminUsers = () => {
             <option value="admin">Admin</option>
             <option value="user">User</option>
           </select>
+          <select
+            className="input"
+            value={authProviderFilter}
+            onChange={(e) => setAuthProviderFilter(e.target.value)}
+          >
+            <option value="">All Providers</option>
+            <option value="local">Local</option>
+            <option value="keycloak">Keycloak</option>
+          </select>
         </div>
       </motion.div>
 
@@ -176,6 +187,9 @@ const AdminUsers = () => {
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                         Role
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                        Provider
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                         Status
@@ -211,6 +225,11 @@ const AdminUsers = () => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`badge ${user.role === 'admin' ? 'badge-primary' : 'badge-gray'}`}>
                             {user.role}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`badge ${user.authProvider === 'keycloak' ? 'badge-warning' : 'badge-info'}`}>
+                            {user.authProvider === 'keycloak' ? 'Keycloak' : 'Local'}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">

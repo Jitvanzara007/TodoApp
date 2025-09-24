@@ -19,7 +19,9 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: [true, 'Password is required'],
+        required: function() {
+            return this.authProvider !== 'keycloak';
+        },
         minlength: [6, 'Password must be at least 6 characters']
     },
     role: {
@@ -49,14 +51,24 @@ const userSchema = new mongoose.Schema({
     hasInitialTodos: {
         type: Boolean,
         default: false
+    },
+    keycloakId: {
+        type: String,
+        unique: true,
+        sparse: true // Allows null values but ensures uniqueness when present
+    },
+    authProvider: {
+        type: String,
+        enum: ['local', 'keycloak'],
+        default: 'local'
     }
 }, {
     timestamps: true
 });
 
-// Hash password before saving
+// Hash password before saving (only for local users)
 userSchema.pre('save', async function(next) {
-    if (!this.isModified('password')) return next();
+    if (!this.isModified('password') || this.authProvider === 'keycloak') return next();
 
     try {
         const salt = await bcrypt.genSalt(12);
